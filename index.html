@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>情報I クイズ（スマホ対応）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 20px; background: #fdfdfd; }
+    .quiz-box { max-width: 500px; margin: 0 auto; padding: 20px; border: 2px solid #ccc; border-radius: 10px; background: #fff; }
+    .choice { display: flex; align-items: center; justify-content: center; margin: 10px 0; padding: 10px; background: #f0f0f0; border-radius: 5px; cursor: pointer; border: none; font-size: 16px; flex-direction: column; }
+    .choice:hover { background: #d0eaff; }
+    .choice img { max-width: 80%; height: auto; margin-top: 5px; }
+    #result { margin-top: 15px; font-weight: bold; font-size: 16px; }
+    #progress, #score { margin-top: 10px; font-size: 14px; color: #555; }
+    button { margin-top: 15px; padding: 8px 20px; font-size: 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>情報I クイズ（スマホ対応）</h1>
+  <div class="quiz-box">
+    <p id="question">ここに問題文</p>
+    <div id="choices"></div>
+    <p id="result"></p>
+    <p id="progress"></p>
+    <p id="score"></p>
+    <button id="nextBtn" style="display:none;">次の問題へ</button>
+    <button id="restartBtn" style="display:none;">最初からやり直す</button>
+  </div>
+
+  <script>
+    let quizData = [];
+    let currentQuiz = 0;
+    let score = 0;
+
+    const questionEl = document.getElementById("question");
+    const choicesEl = document.getElementById("choices");
+    const resultEl = document.getElementById("result");
+    const progressEl = document.getElementById("progress");
+    const scoreEl = document.getElementById("score");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function loadQuiz() {
+      const quiz = quizData[currentQuiz];
+      questionEl.textContent = quiz.question;
+      resultEl.textContent = "";
+      choicesEl.innerHTML = "";
+      nextBtn.style.display = "none";
+      restartBtn.style.display = "none";
+
+      const shuffledChoices = shuffleArray([...quiz.choices]);
+      shuffledChoices.forEach((choice, index) => {
+        const btn = document.createElement("button");
+        btn.className = "choice";
+
+        if (choice.text) btn.textContent = choice.text;
+        if (choice.img) {
+          const imgEl = document.createElement("img");
+          imgEl.src = choice.img;
+          btn.appendChild(imgEl);
+        }
+
+        btn.onclick = () => checkAnswer(choice, quiz);
+        choicesEl.appendChild(btn);
+      });
+
+      progressEl.textContent = `第 ${currentQuiz + 1} 問 / 全 ${quizData.length} 問`;
+      scoreEl.textContent = `スコア: ${score} / ${quizData.length}`;
+    }
+
+    function checkAnswer(selectedChoice, quiz) {
+      const correctChoice = quiz.choices[quiz.answer];
+      if (selectedChoice === correctChoice) {
+        resultEl.textContent = "正解！🎉 " + quiz.explanation;
+        resultEl.style.color = "green";
+        score++;
+      } else {
+        resultEl.textContent = "不正解… 😢 " + quiz.explanation;
+        resultEl.style.color = "red";
+      }
+      scoreEl.textContent = `スコア: ${score} / ${quizData.length}`;
+      nextBtn.style.display = "inline-block";
+    }
+
+    nextBtn.onclick = () => {
+      currentQuiz++;
+      if (currentQuiz < quizData.length) {
+        loadQuiz();
+      } else {
+        questionEl.textContent = "全問終了！お疲れさま！";
+        choicesEl.innerHTML = "";
+        resultEl.textContent = `最終スコア: ${score} / ${quizData.length}`;
+        progressEl.textContent = "";
+        nextBtn.style.display = "none";
+        restartBtn.style.display = "inline-block";
+      }
+    };
+
+    restartBtn.onclick = () => {
+      currentQuiz = 0;
+      score = 0;
+      shuffleArray(quizData);
+      loadQuiz();
+    };
+
+    // JSON読み込み
+    fetch("questions.json")
+      .then(res => res.json())
+      .then(data => {
+        quizData = shuffleArray(data);
+        loadQuiz();
+      })
+      .catch(err => {
+        questionEl.textContent = "問題データの読み込みに失敗しました。";
+        console.error(err);
+      });
+  </script>
+</body>
+</html>
